@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { FileOAuthStore } from '../oauth/index.js'
+import type { PasswordSessionStore } from '../password/index.js'
 import {
   AtprotoError,
   oauthTransport,
@@ -22,6 +23,8 @@ function jsonResponse(body: unknown, status = 200): Response {
 function fakeStore(currentDid?: string): FileOAuthStore {
   return { getCurrentDid: async () => currentDid } as unknown as FileOAuthStore
 }
+
+const noPasswordSession = { get: async () => undefined } as unknown as PasswordSessionStore
 
 function fakeSession(
   handler: (pathname: string, init?: RequestInit) => Promise<Response>,
@@ -47,6 +50,7 @@ test('review auth falls back to environment credentials', async () => {
       ATPROTO_APP_PASSWORD: 'placeholder',
     },
     store: fakeStore(),
+    passwordStore: noPasswordSession,
   })
 
   assert.deepEqual(auth, {
@@ -57,7 +61,10 @@ test('review auth falls back to environment credentials', async () => {
 })
 
 test('review auth explains how to sign in when nothing is configured', async () => {
-  await assert.rejects(() => resolveReviewAuth({ env: {}, store: fakeStore() }), /atstore login/)
+  await assert.rejects(
+    () => resolveReviewAuth({ env: {}, store: fakeStore(), passwordStore: noPasswordSession }),
+    /atstore login/,
+  )
 })
 
 test('OAuth publishing uses the session transport and skips an existing profile', async () => {

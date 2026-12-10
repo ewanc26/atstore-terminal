@@ -174,11 +174,15 @@ const app = command(
     name('login'),
     description('Sign in with OAuth, opening your PDS in the browser'),
     argument(name('handle'), schema(z.string()), description('Your ATProto handle or DID')),
+    toggle(
+      name('appPassword'),
+      description('Sign in with an app password instead (fallback; OAuth is recommended)'),
+    ),
   ),
 
-  command(name('logout'), description('Remove the stored OAuth session')),
+  command(name('logout'), description('Remove the stored session')),
 
-  command(name('whoami'), description('Show the stored OAuth session')),
+  command(name('whoami'), description('Show the stored session')),
 
   command(name('completions'), description('Print shell setup for tab completion')),
 )
@@ -263,7 +267,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         return 0
 
       case '/login':
-        await loginCommand(result.model.handle)
+        await loginCommand(result.model.handle, { appPassword: result.model.appPassword })
         return 0
 
       case '/logout':
