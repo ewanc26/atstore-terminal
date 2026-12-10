@@ -1,7 +1,8 @@
 import type { PublishResult } from '../review/index.js'
 import type { ReviewRecord } from '../review/index.js'
+import type { ListingChange } from '../listing/index.js'
 import { detailLines, listingTable, rating, reviewLines, tagTable } from '../format/index.js'
-import { bold, cyan, dim, green } from '../style.js'
+import { bold, cyan, dim, green, yellow } from '../style.js'
 import type {
   ListingDetail,
   ListingSummary,
@@ -81,6 +82,29 @@ export function printPublished(result: PublishResult): void {
   console.log(`  ${result.uri}`)
   if (result.profileCreated) console.log(dim('  Created your fyi.atstore.profile record.'))
   console.log(dim('  Directory ingestion may take a moment to surface it.'))
+}
+
+export function printListingChanges(uri: string, changes: ListingChange[], posted: boolean): void {
+  if (!changes.length) {
+    console.log(dim(`No changes: the listing already matches. ${uri}`))
+    return
+  }
+  console.log(bold(posted ? 'Listing updated on your PDS.' : 'Listing changes (not yet posted)'))
+  console.log(dim(`  ${uri}`))
+  console.log()
+  for (const change of changes) {
+    console.log(`  ${bold(change.field)}`)
+    if (change.from !== undefined) console.log(`    ${yellow('-')} ${change.from}`)
+    if (change.to !== undefined) console.log(`    ${green('+')} ${change.to}`)
+  }
+  console.log()
+  console.log(
+    dim(
+      posted
+        ? '  Directory ingestion may take a moment to surface it.'
+        : '  Add --post to write these changes.',
+    ),
+  )
 }
 
 export function errorMessage(error: unknown): string {

@@ -10,6 +10,6 @@ export type {
 } from './options.js'
 export { getJson, oauthTransport, passwordTransport, postJson, pdsUrl } from './pds.js'
 export type { PdsTransport } from './pds.js'
-export { publishReview } from './publish.js'
+export { publishReview, resolveAuth } from './publish.js'
 export { buildReviewRecord } from './record.js'
 export type { ReviewRecord } from './record.js'

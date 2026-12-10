@@ -1,6 +1,7 @@
 export { loginCommand, logoutCommand, whoamiCommand } from './auth.js'
 export { completionsCommand } from './completions.js'
 export { describeCommand } from './describe.js'
+export { listingCommand } from './listing.js'
 export { reviewCommand } from './review.js'
 export { reviewsCommand } from './reviews.js'
 export { searchCommand } from './search.js'
