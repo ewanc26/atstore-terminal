@@ -114,7 +114,7 @@ Every other field, such as the icon, hero image and categories, is kept as it is
 
 ```sh
 atstore listings
-atstore listings you.example --json
+atstore --json listings you.example
 ```
 
 | Status             | Meaning                                                                                                                                              |
