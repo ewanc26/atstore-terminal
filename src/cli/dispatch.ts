@@ -21,6 +21,7 @@ import { dim, yellow } from '../style.js'
 import {
   completionsCommand,
   describeCommand,
+  listingCommand,
   loginCommand,
   logoutCommand,
   reviewCommand,
@@ -141,6 +142,35 @@ const app = command(
   ),
 
   command(
+    name('listing'),
+    description('Update one of your own listings'),
+    argument(
+      name('target'),
+      schema(z.string()),
+      description('Name, at:// URI, or storefront URL of a listing in your repo'),
+    ),
+    option(name('url'), description("The listing's main URL"), schema(z.url().optional())),
+    option(name('tagline'), description('One-line summary'), schema(z.string().optional())),
+    option(name('description'), description('Full description'), schema(z.string().optional())),
+    option(
+      name('link'),
+      description('Set a link as type=url, e.g. source=https://… (repeatable)'),
+      multiple(),
+      schema(z.array(z.string()).default([])),
+    ),
+    option(
+      name('unlink'),
+      description('Remove every link of this type (repeatable)'),
+      multiple(),
+      schema(z.array(z.string()).default([])),
+    ),
+    toggle(
+      name('post'),
+      description('Write the changes to your PDS (uses `atstore login`, or app-password env vars)'),
+    ),
+  ),
+
+  command(
     name('login'),
     description('Sign in with OAuth, opening your PDS in the browser'),
     argument(name('handle'), schema(z.string()), description('Your ATProto handle or DID')),
@@ -226,6 +256,10 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
           result.model.post,
           json,
         )
+        return 0
+
+      case '/listing':
+        await listingCommand(client, result.model, json)
         return 0
 
       case '/login':

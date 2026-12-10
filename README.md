@@ -74,6 +74,25 @@ atstore review @mu.social --rating 5 --text "Lovely client" --post
 
 `review --post` prefers a stored OAuth session and only falls back to those environment variables when no session exists. The tool creates the required `fyi.atstore.profile` record at rkey `self` if it does not exist.
 
+### Updating your listings
+
+`atstore listing` changes a listing in your own repo, using the same sign-in as reviews. Without `--post` it shows what would change; with `--post` it writes the record back to your PDS.
+
+```sh
+atstore listing "My App" --url https://example.com/app
+atstore listing "My App" --link source=https://github.com/you/app --unlink donate --post
+```
+
+| Option                 | Change                                                              |
+| ---------------------- | ------------------------------------------------------------------- |
+| `--url <url>`          | The listing's main URL (`externalUrl`)                              |
+| `--tagline <text>`     | The one-line summary                                                |
+| `--description <text>` | The full description                                                |
+| `--link type=url`      | Set the link of that type, replacing any already there (repeatable) |
+| `--unlink type`        | Remove every link of that type (repeatable)                         |
+
+Every other field, such as the icon, hero image and categories, is kept as it is. The write uses `swapRecord`, so it fails rather than overwrite an edit made since it read the record. Listings in someone else's repo are refused; pass an `at://` URI when a name matches several listings.
+
 ## TUI keys
 
 | Key                    | Action                                                         |

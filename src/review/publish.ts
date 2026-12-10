@@ -42,7 +42,8 @@ export async function publishReview(options: {
   return { uri: created.uri, cid: created.cid, profileCreated }
 }
 
-async function resolveAuth(
+/** Open a write session on the author's own PDS, by OAuth or app password. */
+export async function resolveAuth(
   auth: ReviewAuth,
 ): Promise<{ transport: PdsTransport; did: string; displayName: string }> {
   if (auth.kind === 'oauth') {
