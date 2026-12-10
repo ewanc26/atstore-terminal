@@ -42,6 +42,7 @@ atstore describe
 atstore login you.bsky.social     # OAuth via your own PDS
 atstore login you.bsky.social --app-password   # fallback if OAuth can't be used
 atstore whoami                    # inspect the stored session
+atstore listings                  # your listings and whether ATStore lists them
 atstore logout                    # revoke and remove it
 
 atstore --json search "mu" --limit 5   # machine-readable output
@@ -106,6 +107,48 @@ atstore listing "My App" --link source=https://github.com/you/app --unlink donat
 | `--unlink type`        | Remove every link of that type (repeatable)                         |
 
 Every other field, such as the icon, hero image and categories, is kept as it is. The write uses `swapRecord`, so it fails rather than overwrite an edit made since it read the record. Listings in someone else's repo are refused; pass an `at://` URI when a name matches several listings.
+
+### Checking listing status
+
+`atstore listings` reads every `fyi.atstore.listing.detail` record in your repo and asks ATStore about each one. It uses the signed-in account, or any handle or DID you pass, and needs no sign-in for that.
+
+```sh
+atstore listings
+atstore listings you.example --json
+```
+
+| Status             | Meaning                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `live`             | In the directory and matching your record                                                                                                            |
+| `outdated`         | In the directory, but still showing an older name, tagline, description or URL; this usually catches up within minutes of an edit                    |
+| `not in directory` | ATStore shows verified listings only, so a new record waits here until it has been reviewed. Track the review at https://atstore.fyi/products/manage |
+| `error`            | ATStore could not be reached                                                                                                                         |
+
+### Submitting a new listing
+
+`atstore submit` creates a listing in your repo from a JSON file. Image paths are relative to that file. Without `--post` it validates the file, reads the images and prints the record. With `--post` it uploads the images as blobs and creates the record. It refuses when your repo already has a listing with the same slug or name; use `atstore listing` to change one.
+
+```json
+{
+  "name": "My App",
+  "tagline": "One line about it",
+  "description": "A longer description.",
+  "externalUrl": "https://example.com/app",
+  "icon": "icon.png",
+  "heroImage": "hero.png",
+  "screenshots": ["screen-1.png"],
+  "categorySlug": ["apps/bluesky/tool"],
+  "appTags": ["developer"],
+  "links": [{ "type": "source", "url": "https://github.com/you/app" }]
+}
+```
+
+```sh
+atstore submit my-app/listing.json
+atstore submit my-app/listing.json --post
+```
+
+`name`, `tagline`, `externalUrl`, `icon` and `categorySlug` are required. `slug` defaults to the name in lower case with hyphens, and `productAccountDid` defaults to your own DID. Images may be PNG, JPEG, WebP, GIF or SVG, up to 2 MB for the icon and 12 MB for the others.
 
 ## TUI keys
 
