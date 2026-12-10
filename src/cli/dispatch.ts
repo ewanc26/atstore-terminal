@@ -22,12 +22,14 @@ import {
   completionsCommand,
   describeCommand,
   listingCommand,
+  listingsCommand,
   loginCommand,
   logoutCommand,
   reviewCommand,
   reviewsCommand,
   searchCommand,
   showCommand,
+  submitCommand,
   tagsCommand,
   tuiCommand,
   whoamiCommand,
@@ -171,6 +173,26 @@ const app = command(
   ),
 
   command(
+    name('listings'),
+    description('Show your listings and whether ATStore lists them yet'),
+    argument(
+      name('account'),
+      schema(z.string().optional()),
+      description('Handle or DID (defaults to the signed-in account)'),
+    ),
+  ),
+
+  command(
+    name('submit'),
+    description('Create a new listing in your repo from a JSON file'),
+    argument(name('file'), schema(z.string()), description('Listing JSON; see the README')),
+    toggle(
+      name('post'),
+      description('Upload the images and create the listing (uses `atstore login`)'),
+    ),
+  ),
+
+  command(
     name('login'),
     description('Sign in with OAuth, opening your PDS in the browser'),
     argument(name('handle'), schema(z.string()), description('Your ATProto handle or DID')),
@@ -264,6 +286,14 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
 
       case '/listing':
         await listingCommand(client, result.model, json)
+        return 0
+
+      case '/listings':
+        await listingsCommand(client, result.model.account, json)
+        return 0
+
+      case '/submit':
+        await submitCommand(result.model.file, result.model.post, json)
         return 0
 
       case '/login':
