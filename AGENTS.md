@@ -21,7 +21,7 @@ A standalone TypeScript CLI/TUI client for the public ATStore XRPC API, built wi
 - Format with `npm run format`; keep Prettier's single quotes and no semicolons.
 - Commit as `type(scope): lower-case imperative summary`, e.g. `fix(client): merge root-level listing detail fields`.
 - Squash PRs so the final commit subject ends with `(#N)` when a PR number exists.
-- Never put credentials in argv, source, tests, or commits. `ATPROTO_APP_PASSWORD` is read from the environment only.
+- Never put credentials in argv, source, tests, or commits. App passwords are read from `ATPROTO_APP_PASSWORD` or a hidden TTY prompt (`atstore login --app-password`), never argv, and are never persisted: only the session tokens are stored, with 0600 permissions.
 - Prefer the public XRPC methods listed by `fyi.atstore.server.describe`; do not scrape the website.
 
 ## Validation

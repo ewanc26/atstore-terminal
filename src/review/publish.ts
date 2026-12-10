@@ -3,6 +3,8 @@ import { AtprotoError } from './error.js'
 import { DEFAULT_PDS, type PublishResult, type ReviewAuth } from './options.js'
 import { oauthTransport, passwordTransport, postJson, type PdsTransport } from './pds.js'
 import { buildReviewRecord } from './record.js'
+import { resolveIdentity } from '../password/identity.js'
+import { storedPasswordTransport } from '../password/session.js'
 
 interface Session {
   did: string
@@ -54,7 +56,18 @@ export async function resolveAuth(
     }
   }
 
-  const pds = (auth.pds ?? process.env.ATPROTO_PDS ?? DEFAULT_PDS).replace(/\/+$/, '')
+  if (auth.kind === 'app-password-session') {
+    return {
+      transport: storedPasswordTransport(auth.session, auth.store),
+      did: auth.session.did,
+      displayName: auth.session.handle ?? auth.session.did,
+    }
+  }
+
+  const pds = (auth.pds ?? process.env.ATPROTO_PDS ?? (await findPds(auth.identifier))).replace(
+    /\/+$/,
+    '',
+  )
   const session = await postJson<Session>(pds, 'com.atproto.server.createSession', {
     identifier: auth.identifier,
     password: auth.appPassword,
@@ -67,6 +80,20 @@ export async function resolveAuth(
     transport: passwordTransport(pds, session.accessJwt),
     did: session.did,
     displayName: session.handle ?? auth.identifier,
+  }
+}
+
+/**
+ * Look the account's PDS up from its handle, so self-hosted accounts work
+ * without ATPROTO_PDS. Email identifiers and lookup failures fall back to
+ * bsky.social, as before.
+ */
+async function findPds(identifier: string): Promise<string> {
+  if (identifier.includes('@') && !identifier.startsWith('@')) return DEFAULT_PDS
+  try {
+    return (await resolveIdentity(identifier)).pds
+  } catch {
+    return DEFAULT_PDS
   }
 }
 

@@ -40,6 +40,7 @@ atstore tags --pages 4
 atstore describe
 
 atstore login you.bsky.social     # OAuth via your own PDS
+atstore login you.bsky.social --app-password   # fallback if OAuth can't be used
 atstore whoami                    # inspect the stored session
 atstore logout                    # revoke and remove it
 
@@ -61,18 +62,31 @@ atstore review @mu.social --rating 5 --text "Lovely client" --post
 
 The CLI requests the app-password-equivalent `atproto transition:generic` scope, stores refresh tokens and DPoP keys in your OS config directory with `0600` permissions, and refreshes access tokens as needed. Set `ATSTORE_CONFIG_DIR` to keep that file somewhere else. No token is placed in argv or committed to the repo.
 
-App passwords remain available as a fallback:
+#### App passwords (fallback)
+
+OAuth is recommended. If it can't be used (say your PDS doesn't support it, or there's no browser to finish it in), you can sign in with an [app password](https://bsky.app/settings/app-passwords) instead:
+
+```sh
+atstore login you.example --app-password
+# prompts for the app password with hidden input
+```
+
+The CLI finds your PDS from your handle, exchanges the app password for session tokens once, and stores only those tokens (in `app-password-session.json`, next to the OAuth file, with `0600` permissions). The app password itself is never written to disk or accepted as an argument. Expired access tokens are refreshed automatically. `atstore whoami` shows which method is active, and `atstore logout` ends the session on the server and removes the file.
+
+Whichever you signed in with last is used: an app-password sign-in replaces a stored OAuth session, and the other way around. Without a terminal to prompt in, `--app-password` reads `ATPROTO_APP_PASSWORD` from the environment.
+
+You can also skip `login` and set environment variables for a single run:
 
 ```sh
 export ATPROTO_IDENTIFIER=you.example
 export ATPROTO_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx
-# optional, defaults to https://bsky.social
+# optional: found from your handle when unset, falling back to https://bsky.social
 export ATPROTO_PDS=https://your-pds.example
 
 atstore review @mu.social --rating 5 --text "Lovely client" --post
 ```
 
-`review --post` prefers a stored OAuth session and only falls back to those environment variables when no session exists. The tool creates the required `fyi.atstore.profile` record at rkey `self` if it does not exist.
+`review --post` uses a stored OAuth session first, then a stored app-password session, then those environment variables. The tool creates the required `fyi.atstore.profile` record at rkey `self` if it does not exist.
 
 ### Updating your listings
 
@@ -137,6 +151,7 @@ Layout:
 - `src/format/` — terminal width, tables and detail rendering
 - `src/interactive/` — Clack guided flows
 - `src/oauth/` — loopback OAuth login, secure token storage and session restore
+- `src/password/` — app-password fallback: handle-to-PDS lookup, session tokens and refresh
 - `src/review/` — review records, auth selection and PDS publishing
 - `src/tui/` — `@bomb.sh/tty` frame, input parsing and session
 - `src/types/` — API types grouped by domain
