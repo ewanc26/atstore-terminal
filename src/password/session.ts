@@ -46,12 +46,20 @@ export async function refreshPasswordSession(
   session: StoredPasswordSession,
   store: PasswordSessionStore,
 ): Promise<StoredPasswordSession> {
-  const fresh = await postJson<SessionResponse>(
-    session.pds,
-    'com.atproto.server.refreshSession',
-    undefined,
-    session.refreshJwt,
-  )
+  let fresh: SessionResponse
+  try {
+    fresh = await postJson<SessionResponse>(
+      session.pds,
+      'com.atproto.server.refreshSession',
+      undefined,
+      session.refreshJwt,
+    )
+  } catch (error) {
+    if (!isExpiredToken(error)) throw error
+    throw new Error(
+      `The app-password session has expired. Run \`atstore login ${session.handle ?? session.did} --app-password\` again.`,
+    )
+  }
   if (!fresh.accessJwt || !fresh.refreshJwt) {
     throw new Error('The PDS did not return new tokens. Run `atstore login` again.')
   }

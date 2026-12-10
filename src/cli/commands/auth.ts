@@ -49,8 +49,9 @@ async function loginWithAppPassword(handle: string): Promise<void> {
   const appPassword = await readAppPassword()
   const session = await createPasswordSession(handle, appPassword)
   await defaultPasswordSessionStore().set(session)
-  // The most recent sign-in wins: stop using any stored OAuth session.
-  await defaultOAuthStore().setCurrentDid(undefined)
+  // The most recent sign-in wins: revoke and remove any stored OAuth session,
+  // only once the app-password sign-in has succeeded.
+  if (await defaultOAuthStore().getCurrentDid()) await signOutOAuth()
 
   console.log(
     green(`Signed in as ${session.handle ?? session.did} (${session.did}) with an app password`),

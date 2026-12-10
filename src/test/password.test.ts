@@ -220,6 +220,23 @@ test('stored-session transport refreshes an expired token once and retries', asy
   }
 })
 
+test('an expired refresh token asks for a new sign-in', async () => {
+  const { store, cleanup } = await tempStore()
+  const realFetch = globalThis.fetch
+  globalThis.fetch = (async () =>
+    jsonResponse({ error: 'ExpiredToken', message: 'Token has expired' }, 400)) as typeof fetch
+  try {
+    const transport = storedPasswordTransport(storedSession(), store)
+    await assert.rejects(
+      () => transport.get('com.atproto.repo.getRecord', { repo: did }),
+      /atstore login you\.example --app-password/,
+    )
+  } finally {
+    globalThis.fetch = realFetch
+    await cleanup()
+  }
+})
+
 test('only token errors count as expired', () => {
   assert.equal(isExpiredToken(new AtprotoError('x', 400, 'ExpiredToken')), true)
   assert.equal(isExpiredToken(new AtprotoError('x', 401, 'InvalidToken')), true)
