@@ -33,6 +33,7 @@ import {
   whoamiCommand,
 } from './commands/index.js'
 import { errorMessage, printJson } from './output.js'
+import { maybeShowSupportHint } from '../support/notice.js'
 import {
   extraList,
   limitSchema,
@@ -205,6 +206,11 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
 
   const root = result.models['/']
   const json = root?.json ?? false
+  if (!json) {
+    maybeShowSupportHint(process.stderr, {
+      interactive: Boolean(process.stdout.isTTY && process.stderr.isTTY),
+    })
+  }
   const client = new ATStoreClient({ baseUrl: root?.baseUrl })
 
   try {
