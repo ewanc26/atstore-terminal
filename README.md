@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="assets/logo.svg" alt="atstore-terminal" width="160">
+</p>
+
+<p align="center">
   <a href="https://github.com/ewanc26/atstore-terminal/actions/workflows/ci.yml"><img src="https://github.com/ewanc26/atstore-terminal/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/ewanc26/atstore-terminal/releases/latest"><img src="https://img.shields.io/github/v/release/ewanc26/atstore-terminal?sort=semver" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ewanc26/atstore-terminal?label=licence" alt="AGPL-3.0"></a>
