@@ -2,20 +2,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import * as z from 'zod'
 import { resolveAuth, type BlobRef, type ReviewAuth } from '../review/index.js'
+import { ICON_MAX_BYTES, IMAGE_MAX_BYTES, readImage, type ListingImage } from './images.js'
 import { listOwnListings } from './status.js'
 import { LISTING_COLLECTION, type ListingRecord } from './update.js'
-
-const ICON_MAX_BYTES = 2_000_000
-const IMAGE_MAX_BYTES = 12_000_000
-
-const MIME_TYPES: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-}
 
 const linkSchema = z.object({ type: z.string().min(1), url: z.url() })
 
@@ -43,12 +32,6 @@ export const listingManifestSchema = z.strictObject({
 })
 
 export type ListingManifest = z.infer<typeof listingManifestSchema>
-
-export interface ListingImage {
-  path: string
-  mimeType: string
-  bytes: Uint8Array<ArrayBuffer>
-}
 
 export interface LoadedManifest {
   manifest: ListingManifest & { slug: string }
@@ -86,20 +69,6 @@ export async function loadListingManifest(file: string): Promise<LoadedManifest>
       (manifest.screenshots ?? []).map((item) => load(item, IMAGE_MAX_BYTES)),
     ),
   }
-}
-
-async function readImage(file: string, maxBytes: number): Promise<ListingImage> {
-  const mimeType = MIME_TYPES[path.extname(file).toLowerCase()]
-  if (!mimeType) {
-    throw new Error(`${file}: use a PNG, JPEG, WebP, GIF or SVG image.`)
-  }
-  const buffer = await fs.readFile(file)
-  if (buffer.byteLength > maxBytes) {
-    throw new Error(`${file} is ${buffer.byteLength} bytes; the limit is ${maxBytes}.`)
-  }
-  const bytes = new Uint8Array(new ArrayBuffer(buffer.byteLength))
-  bytes.set(buffer)
-  return { path: file, mimeType, bytes }
 }
 
 export function slugify(name: string): string {

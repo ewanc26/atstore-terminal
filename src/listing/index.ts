@@ -19,6 +19,7 @@ export {
   checkListingStatus,
   checkListingStatuses,
   compareFields,
+  findOwnListing,
   listOwnListings,
 } from './status.js'
 export type { ListingState, ListingStatus, OwnListing } from './status.js'
@@ -30,9 +31,11 @@ export {
   slugify,
   submitListing,
 } from './submit.js'
-export type {
-  ListingImage,
-  ListingManifest,
-  LoadedManifest,
-  SubmitListingResult,
-} from './submit.js'
+export {
+  blobRefFor,
+  ICON_MAX_BYTES,
+  IMAGE_MAX_BYTES,
+  readImage,
+  type ListingImage,
+} from './images.js'
+export type { ListingManifest, LoadedManifest, SubmitListingResult } from './submit.js'

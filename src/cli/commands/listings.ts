@@ -12,9 +12,7 @@ import { defaultOAuthStore } from '../../oauth/index.js'
 import { defaultPasswordSessionStore } from '../../password/index.js'
 import { resolveReviewAuth } from '../../review/index.js'
 import { bold, cyan, dim, green, yellow } from '../../style.js'
-import { printJson } from '../output.js'
-
-export const MANAGE_URL = 'https://atstore.fyi/products/manage'
+import { MANAGE_URL, printJson } from '../output.js'
 
 /** The DID of the stored sign-in, if any, without touching the network. */
 export async function signedInDid(): Promise<string | undefined> {

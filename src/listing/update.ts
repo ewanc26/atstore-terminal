@@ -1,4 +1,5 @@
 import { resolveAuth, type ReviewAuth } from '../review/index.js'
+import { blobCid, blobRefFor, describeBlob, type ListingImage } from './images.js'
 
 export const LISTING_COLLECTION = 'fyi.atstore.listing.detail'
 
@@ -29,7 +30,12 @@ export interface ListingChanges {
   links?: { type: string; url: string }[]
   /** Remove every link of these types. */
   unlink?: string[]
+  /** Replace the icon or hero image. */
+  icon?: ListingImage
+  heroImage?: ListingImage
 }
+
+const IMAGE_FIELDS = ['icon', 'heroImage'] as const
 
 export interface ListingChange {
   field: string
@@ -59,6 +65,19 @@ export function applyListingChanges(
     if (value === undefined || value === current[field]) continue
     changes.push({ field, from: current[field], to: value })
     record[field] = value
+  }
+
+  for (const field of IMAGE_FIELDS) {
+    const image = edits[field]
+    if (!image) continue
+    const blob = blobRefFor(image)
+    if (blobCid(current[field]) === blob.ref.$link) continue
+    changes.push({
+      field,
+      from: describeBlob(current[field]),
+      to: `${image.path} (${describeBlob(blob)})`,
+    })
+    record[field] = blob
   }
 
   let links = [...(current.links ?? [])]
@@ -127,8 +146,8 @@ export interface UpdateListingResult {
 }
 
 /**
- * Read the listing from the signed-in account's PDS, apply the changes, and
- * write it back. `swapRecord` makes the write fail rather than overwrite an
+ * Read the listing from the signed-in account's PDS, apply the changes, upload
+ * any new images, and write it back. `swapRecord` makes the write fail rather than overwrite an
  * edit made since the read. Only listings in your own repo can be updated.
  */
 export async function updateListing(options: {
@@ -149,6 +168,13 @@ export async function updateListing(options: {
   )
   const update = applyListingChanges(current.value, options.changes, options.now)
   if (!update.changes.length) return { uri: options.uri, cid: current.cid, changes: [] }
+
+  // Only images that changed: a record can't reference a blob the PDS doesn't hold.
+  for (const field of IMAGE_FIELDS) {
+    const image = options.changes[field]
+    if (!image || !update.changes.some((change) => change.field === field)) continue
+    update.record[field] = await transport.uploadBlob(image.bytes, image.mimeType)
+  }
 
   const written = await transport.post<{ uri: string; cid: string }>('com.atproto.repo.putRecord', {
     repo: did,

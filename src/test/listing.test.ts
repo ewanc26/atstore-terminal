@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   applyListingChanges,
+  blobRefFor,
+  findOwnListing,
   parseLinkArgument,
   parseListingUri,
   updateListing,
+  type ListingImage,
   type ListingRecord,
 } from '../listing/index.js'
 import type { AuthorizedPdsSession } from '../review/index.js'
@@ -157,4 +160,84 @@ test('updateListing refuses listings in someone else’s repo', async () => {
     () => updateListing({ auth: { kind: 'oauth', session }, uri, changes: { tagline: 'x' } }),
     /signed in as did:plc:someone-else/,
   )
+})
+
+const image = (text: string): ListingImage => ({
+  path: `${text}.png`,
+  mimeType: 'image/png',
+  bytes: new TextEncoder().encode(text),
+})
+
+test('blob refs use the same CID a PDS would', () => {
+  // CIDv1, raw codec, SHA-256 of "hello world"
+  assert.deepEqual(blobRefFor(image('hello world')), {
+    $type: 'blob',
+    ref: { $link: 'bafkreifzjut3te2nhyekklss27nh3k72ysco7y32koao5eei66wof36n5e' },
+    mimeType: 'image/png',
+    size: 11,
+  })
+})
+
+test('replaces images and ignores ones already on the record', () => {
+  const current = { ...record, icon: blobRefFor(image('same')) }
+  const { record: next, changes } = applyListingChanges(
+    current,
+    { icon: image('same'), heroImage: image('new') },
+    now,
+  )
+  assert.deepEqual(changes, [
+    { field: 'heroImage', from: undefined, to: 'new.png (image/png, 3 bytes)' },
+  ])
+  assert.deepEqual(next.icon, current.icon)
+  assert.deepEqual(next.heroImage, blobRefFor(image('new')))
+})
+
+test('updateListing uploads only changed images, before writing the record', async () => {
+  const paths: string[] = []
+  let put: { record: ListingRecord } | undefined
+  const hero = { $type: 'blob', ref: { $link: 'from-pds' }, mimeType: 'image/png', size: 3 }
+  const session: AuthorizedPdsSession & { did: string } = {
+    did,
+    fetchHandler: async (pathname, init) => {
+      paths.push(pathname.replace(/\?.*/, '').replace('/xrpc/com.atproto.repo.', ''))
+      if (pathname.includes('getRecord')) {
+        const value = { ...record, icon: blobRefFor(image('same')) }
+        return jsonResponse({ uri, cid: 'old-cid', value })
+      }
+      if (pathname.includes('uploadBlob')) {
+        assert.equal(new Headers(init?.headers).get('content-type'), 'image/png')
+        return jsonResponse({ blob: hero })
+      }
+      put = JSON.parse(String(init?.body)) as { record: ListingRecord }
+      return jsonResponse({ uri, cid: 'new-cid' })
+    },
+  }
+
+  await updateListing({
+    auth: { kind: 'oauth', session },
+    uri,
+    changes: { icon: image('same'), heroImage: image('new') },
+  })
+  assert.deepEqual(paths, ['getRecord', 'uploadBlob', 'putRecord'])
+  assert.deepEqual(put?.record.heroImage, hero)
+  assert.deepEqual(put?.record.links, record.links)
+})
+
+test('finds your own listing by exact slug, name or URL', () => {
+  const own = (rkey: string, value: ListingRecord) => ({
+    uri: `at://${did}/x/${rkey}`,
+    cid: rkey,
+    value,
+  })
+  const records = [
+    own('1', { slug: 'atstore', name: 'ATStore', externalUrl: 'https://atstore.example' }),
+    own('2', { slug: 'atstore-terminal', name: 'atstore-terminal' }),
+    own('3', { slug: 'twin-a', name: 'Twin' }),
+    own('4', { slug: 'twin-b', name: 'Twin' }),
+  ]
+  assert.equal(findOwnListing(records, 'ATSTORE-terminal')?.cid, '2')
+  assert.equal(findOwnListing(records, 'https://atstore.example/')?.cid, '1')
+  assert.equal(findOwnListing(records, 'store'), undefined)
+  assert.equal(findOwnListing(records, 'twin-b')?.cid, '4')
+  assert.throws(() => findOwnListing(records, 'Twin'), /Several of your listings/)
 })
