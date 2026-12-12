@@ -96,17 +96,24 @@ atstore review @mu.social --rating 5 --text "Lovely client" --post
 ```sh
 atstore listing "My App" --url https://example.com/app
 atstore listing "My App" --link source=https://github.com/you/app --unlink donate --post
+atstore listing "My App" --icon icon.png --hero hero.png --post
 ```
 
-| Option                 | Change                                                              |
-| ---------------------- | ------------------------------------------------------------------- |
-| `--url <url>`          | The listing's main URL (`externalUrl`)                              |
-| `--tagline <text>`     | The one-line summary                                                |
-| `--description <text>` | The full description                                                |
-| `--link type=url`      | Set the link of that type, replacing any already there (repeatable) |
-| `--unlink type`        | Remove every link of that type (repeatable)                         |
+| Option                 | Change                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `--url <url>`          | The listing's main URL (`externalUrl`)                                        |
+| `--tagline <text>`     | The one-line summary                                                          |
+| `--description <text>` | The full description                                                          |
+| `--link type=url`      | Set the link of that type, replacing any already there (repeatable)           |
+| `--unlink type`        | Remove every link of that type (repeatable)                                   |
+| `--icon <file>`        | Replace the icon: square, up to 2 MB                                          |
+| `--hero <file>`        | Replace the hero image: up to 12 MB; ATStore asks for 16:9, at least 1600×900 |
 
-Every other field, such as the icon, hero image and categories, is kept as it is. The write uses `swapRecord`, so it fails rather than overwrite an edit made since it read the record. Listings in someone else's repo are refused; pass an `at://` URI when a name matches several listings.
+A name, slug or URL is matched against your own repo first, so listings that aren't in the directory yet can be updated too. Images may be PNG, JPEG, WebP, GIF or SVG, and one that's already on the listing isn't uploaded again.
+
+Every other field, such as screenshots and categories, is kept as it is. The write uses `swapRecord`, so it fails rather than overwrite an edit made since it read the record. Listings in someone else's repo are refused; pass an `at://` URI when a name matches several listings.
+
+Updating a **rejected** listing this way doesn't send it back for review: ATStore keeps it rejected until you save it in its own editor. The editor keeps the images you set here, so open the listing from https://atstore.fyi/products/manage and save it once.
 
 ### Checking listing status
 

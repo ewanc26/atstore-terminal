@@ -166,6 +166,16 @@ const app = command(
       multiple(),
       schema(z.array(z.string()).default([])),
     ),
+    option(
+      name('icon'),
+      description('Image file for the icon, up to 2 MB'),
+      schema(z.string().optional()),
+    ),
+    option(
+      name('hero'),
+      description('Image file for the hero, up to 12 MB (ATStore asks for 16:9, 1600×900 or more)'),
+      schema(z.string().optional()),
+    ),
     toggle(
       name('post'),
       description('Write the changes to your PDS (uses `atstore login`, or app-password env vars)'),

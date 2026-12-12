@@ -43,6 +43,27 @@ export async function listOwnListings(
 }
 
 /**
+ * Find one listing in a repo by slug, name or URL. Unlike the directory search
+ * this matches exactly, and finds listings ATStore has not approved.
+ */
+export function findOwnListing(records: OwnListing[], target: string): OwnListing | undefined {
+  const needle = normalise(target)?.toLowerCase()
+  for (const field of ['slug', 'name', 'externalUrl'] as const) {
+    const matches = records.filter(
+      (record) => normalise(stringField(record.value[field]))?.toLowerCase() === needle,
+    )
+    if (matches.length > 1) {
+      throw new Error(
+        `Several of your listings match ${JSON.stringify(target)}; pass one of these URIs:\n` +
+          matches.map((match) => `  ${match.uri}`).join('\n'),
+      )
+    }
+    if (matches[0]) return matches[0]
+  }
+  return undefined
+}
+
+/**
  * - `live`: in the directory, matching the record.
  * - `outdated`: in the directory, but showing older text than the record.
  * - `missing`: not in the directory. ATStore lists only verified listings, so

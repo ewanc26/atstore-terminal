@@ -84,6 +84,8 @@ export function printPublished(result: PublishResult): void {
   console.log(dim('  Directory ingestion may take a moment to surface it.'))
 }
 
+export const MANAGE_URL = 'https://atstore.fyi/products/manage'
+
 export function printListingChanges(uri: string, changes: ListingChange[], posted: boolean): void {
   if (!changes.length) {
     console.log(dim(`No changes: the listing already matches. ${uri}`))
@@ -105,6 +107,13 @@ export function printListingChanges(uri: string, changes: ListingChange[], poste
         : '  Add --post to write these changes.',
     ),
   )
+  if (posted) {
+    console.log(
+      dim(
+        `  If ATStore rejected this listing, also save it once in the editor to send it back for review: ${MANAGE_URL}`,
+      ),
+    )
+  }
 }
 
 export function errorMessage(error: unknown): string {
