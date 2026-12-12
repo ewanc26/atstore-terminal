@@ -2,11 +2,22 @@ import type { AuthorizedPdsSession } from './options.js'
 import { AtprotoError } from './error.js'
 
 const TIMEOUT_MS = 15_000
+const UPLOAD_TIMEOUT_MS = 120_000
 
 /** Minimal transport used by review publishing, implemented by both auth paths. */
 export interface PdsTransport {
   post<T>(nsid: string, body: unknown): Promise<T>
   get<T>(nsid: string, params: Record<string, string>): Promise<T>
+  /** `com.atproto.repo.uploadBlob`: send raw bytes, get back a blob ref. */
+  uploadBlob(bytes: Uint8Array<ArrayBuffer>, mimeType: string): Promise<BlobRef>
+}
+
+/** A blob reference as stored in a record. */
+export interface BlobRef {
+  $type: 'blob'
+  ref: { $link: string }
+  mimeType: string
+  size: number
 }
 
 export function pdsUrl(pds: string, nsid: string): string {
@@ -17,6 +28,8 @@ export function passwordTransport(pds: string, token: string): PdsTransport {
   return {
     post: <T>(nsid: string, body: unknown) => postJson<T>(pds, nsid, body, token),
     get: <T>(nsid: string, params: Record<string, string>) => getJson<T>(pds, nsid, params, token),
+    uploadBlob: (bytes: Uint8Array<ArrayBuffer>, mimeType: string) =>
+      uploadBlob(pds, bytes, mimeType, token),
   }
 }
 
@@ -37,7 +50,36 @@ export function oauthTransport(session: AuthorizedPdsSession): PdsTransport {
       const suffix = query.size ? `?${query.toString()}` : ''
       return send<T>(`/xrpc/${nsid}${suffix}`, { headers: { accept: 'application/json' } })
     },
+    uploadBlob: async (bytes: Uint8Array<ArrayBuffer>, mimeType: string) =>
+      blobFrom(
+        await send<{ blob?: BlobRef }>('/xrpc/com.atproto.repo.uploadBlob', {
+          method: 'POST',
+          headers: { 'content-type': mimeType },
+          body: bytes,
+        }),
+      ),
   }
+}
+
+export async function uploadBlob(
+  pds: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  mimeType: string,
+  token: string,
+): Promise<BlobRef> {
+  const response = await fetch(pdsUrl(pds, 'com.atproto.repo.uploadBlob'), {
+    method: 'POST',
+    headers: { 'content-type': mimeType, authorization: `Bearer ${token}` },
+    body: bytes,
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+  })
+  return blobFrom(await parseResponse<{ blob?: BlobRef }>(response))
+}
+
+function blobFrom(response: { blob?: BlobRef }): BlobRef {
+  const blob = response.blob
+  if (!blob?.ref?.$link) throw new Error('The PDS did not return a blob reference.')
+  return blob
 }
 
 export async function postJson<T>(

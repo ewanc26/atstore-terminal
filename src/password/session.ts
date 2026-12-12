@@ -1,5 +1,5 @@
 import { AtprotoError } from '../review/error.js'
-import { getJson, postJson, type PdsTransport } from '../review/pds.js'
+import { getJson, postJson, uploadBlob, type BlobRef, type PdsTransport } from '../review/pds.js'
 import { resolveIdentity, type IdentityDeps } from './identity.js'
 import type { PasswordSessionStore, StoredPasswordSession } from './store.js'
 
@@ -93,7 +93,13 @@ export function storedPasswordTransport(
   request: {
     post: <T>(pds: string, nsid: string, body: unknown, token: string) => Promise<T>
     get: <T>(pds: string, nsid: string, params: Record<string, string>, token: string) => Promise<T>
-  } = { post: postJson, get: getJson },
+    upload: (
+      pds: string,
+      bytes: Uint8Array<ArrayBuffer>,
+      mimeType: string,
+      token: string,
+    ) => Promise<BlobRef>
+  } = { post: postJson, get: getJson, upload: uploadBlob },
 ): PdsTransport {
   let session = initial
 
@@ -112,6 +118,8 @@ export function storedPasswordTransport(
       withRefresh<T>((pds, token) => request.post<T>(pds, nsid, body, token)),
     get: <T>(nsid: string, params: Record<string, string>) =>
       withRefresh<T>((pds, token) => request.get<T>(pds, nsid, params, token)),
+    uploadBlob: (bytes: Uint8Array<ArrayBuffer>, mimeType: string) =>
+      withRefresh((pds, token) => request.upload(pds, bytes, mimeType, token)),
   }
 }
 

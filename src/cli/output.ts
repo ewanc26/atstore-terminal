@@ -123,6 +123,6 @@ Common flags:
   --json  --tag  --category  --data  --sort  --min-rating  --has
   --limit  --cursor  --reviews  --all  --post  --base-url
 
-Zsh example: compdef '_arguments "*: :((tui search list show reviews tags describe review login logout whoami completions))"' atstore
+Zsh example: compdef '_arguments "*: :((tui search list show reviews tags describe review listing listings submit login logout whoami completions))"' atstore
 `
 }
