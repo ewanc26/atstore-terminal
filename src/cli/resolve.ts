@@ -1,12 +1,20 @@
 import { ATStoreClient } from '../client/index.js'
+import { isListingUri } from '../client/listing-uri.js'
 import type { ListingDetail, ListingSummary, Review } from '../types/index.js'
 
-/** Resolve a name, handle, at:// URI, or storefront URL to a full listing. */
+/** Resolve a name, handle, listing at:// URI (fyi.atstore or community lexicon), or storefront URL to a full listing. */
 export async function resolveListing(
   client: ATStoreClient,
   target: string,
 ): Promise<ListingDetail> {
-  if (target.startsWith('at://')) return (await client.getListing({ uri: target })).listing
+  if (target.startsWith('at://')) {
+    if (!isListingUri(target)) {
+      throw new Error(
+        `${JSON.stringify(target)} is not a listing URI. Expected an fyi.atstore.listing.detail, community.lexicon.app.entry or community.lexicon.app.profile record.`,
+      )
+    }
+    return (await client.getListing({ uri: target })).listing
+  }
   if (/^https?:\/\//i.test(target)) {
     return (await client.getListing({ externalUrl: target })).listing
   }
