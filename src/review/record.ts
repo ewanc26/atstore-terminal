@@ -1,3 +1,5 @@
+import { isListingUri } from '../client/listing-uri.js'
+
 export interface ReviewRecord {
   $type: 'fyi.atstore.listing.review'
   subject: string
@@ -10,6 +12,11 @@ export interface ReviewRecord {
 export function buildReviewRecord(subject: string, rating: number, text?: string): ReviewRecord {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new Error('Rating must be an integer from 1 to 5.')
+  }
+  if (!isListingUri(subject)) {
+    throw new Error(
+      'Subject must be a listing AT URI (fyi.atstore.listing.detail, community.lexicon.app.entry or community.lexicon.app.profile).',
+    )
   }
 
   return {

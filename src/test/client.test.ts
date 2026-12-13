@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ATStoreClient, ATStoreError } from '../client/index.js'
+import { isListingUri, parseListingUri } from '../client/listing-uri.js'
 import type { GetListingResponse, SearchResult } from '../types/index.js'
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -35,6 +36,34 @@ test('search encodes repeatable filters and scalars', async () => {
   assert.deepEqual(requested?.searchParams.getAll('has'), ['open-source'])
   assert.equal(requested?.searchParams.get('minRating'), '4.5')
   assert.equal(requested?.searchParams.get('limit'), '10')
+})
+
+test('listing URIs are recognised for every listing collection', () => {
+  assert.deepEqual(parseListingUri('at://did:plc:test/community.lexicon.app.profile/self'), {
+    did: 'did:plc:test',
+    collection: 'community.lexicon.app.profile',
+    rkey: 'self',
+  })
+  assert.equal(isListingUri('at://did:plc:test/community.lexicon.app.entry/3lxyz'), true)
+  assert.equal(isListingUri('at://did:plc:test/fyi.atstore.listing.detail/abc'), true)
+  assert.equal(isListingUri('at://did:plc:test/fyi.atstore.listing.review/abc'), false)
+  assert.equal(isListingUri('https://atstore.fyi/apps/example'), false)
+})
+
+test('getListing passes a community listing URI through unchanged', async () => {
+  const uri = 'at://did:plc:test/community.lexicon.app.entry/3lxyz'
+  let requested: URL | undefined
+  const client = new ATStoreClient({
+    baseUrl: 'https://example.test',
+    fetch: (async (input: string | URL | Request) => {
+      requested = new URL(String(input))
+      return jsonResponse({ listing: { uri, name: 'Community app' } })
+    }) as typeof fetch,
+  })
+
+  const { listing } = await client.getListing({ uri })
+  assert.equal(requested?.searchParams.get('uri'), uri)
+  assert.equal(listing.uri, uri)
 })
 
 test('getListing merges root-level detail fields with older listing-level fields', async () => {
