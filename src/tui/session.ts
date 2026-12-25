@@ -197,8 +197,8 @@ export async function runTui(
   }
 
   const handle = (events: readonly InputEvent[]): void => {
-    const updates = term.update(events)
-    if (updates.length) write(updates)
+    // Takes effect on the next render, which every non-exit path below reaches.
+    term.update(events)
 
     for (const event of events) {
       if (event.type === 'resize') {
