@@ -7,7 +7,7 @@ version: 2
 
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday
@@ -16,7 +16,7 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - chore
-      - "area: build"
+      - 'area: build'
     groups:
       production:
         dependency-type: production
@@ -25,7 +25,7 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday
@@ -34,8 +34,8 @@ updates:
     open-pull-requests-limit: 3
     labels:
       - chore
-      - "area: ci"
+      - 'area: ci'
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']
         update-types: [minor, patch]
