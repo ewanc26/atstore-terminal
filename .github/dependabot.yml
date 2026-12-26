@@ -14,6 +14,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # Keep the Node types on the oldest supported Node major (see engines and CI).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     labels:
       - chore
       - 'area: build'
